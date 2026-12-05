@@ -18,7 +18,8 @@ struct PrompterTextView: View {
             ZStack(alignment: .topLeading) {
                 Color.black
 
-                Text(text)
+                ScriptText(text: text, spokenWords: engine.spokenWord)
+                    .equatable()
                     .font(.system(size: fontSize, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
                     .lineSpacing(fontSize * 0.25)
@@ -40,6 +41,16 @@ struct PrompterTextView: View {
                         .offset(x: 2, y: lineY - fontSize * 0.25)
                 }
 
+                if engine.offScript {
+                    Label("Off script — waiting for you", systemImage: "pause.circle.fill")
+                        .font(.system(size: max(fontSize * 0.45, 14), weight: .bold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(.yellow, in: Capsule())
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 8)
+                }
+
                 if let n = engine.countdown {
                     Text("\(n)")
                         .font(.system(size: min(geo.size.width, geo.size.height) * 0.5, weight: .heavy, design: .rounded))
@@ -51,5 +62,22 @@ struct PrompterTextView: View {
             .clipped()
             .scaleEffect(x: mirrored ? -1 : 1, y: 1)
         }
+    }
+}
+
+/// The script, with words already said dimmed. Equatable so it only rebuilds when the spoken word changes,
+/// not on every scroll frame.
+private struct ScriptText: View, Equatable {
+    let text: String
+    let spokenWords: Int?
+
+    var body: some View {
+        var a = AttributedString(text)
+        let tokens = text.split(whereSeparator: \.isWhitespace)
+        if let spokenWords, spokenWords > 0, !tokens.isEmpty,
+           let end = AttributedString.Index(tokens[min(spokenWords, tokens.count) - 1].endIndex, within: a) {
+            a[a.startIndex..<end].foregroundColor = .white.opacity(0.35)
+        }
+        return Text(a)
     }
 }

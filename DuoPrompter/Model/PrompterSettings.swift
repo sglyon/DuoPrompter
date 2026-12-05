@@ -26,4 +26,5 @@ enum PrefKey {
     static let cameraMode = "cameraMode"
     static let use4K = "use4K"
     static let saveToPhotos = "saveToPhotos"
+    static let followVoice = "followVoice"
 }

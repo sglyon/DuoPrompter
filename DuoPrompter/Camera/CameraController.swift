@@ -20,6 +20,10 @@ final class CameraController: NSObject {
     @ObservationIgnored private var videoInput: AVCaptureDeviceInput?
     @ObservationIgnored private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
     @ObservationIgnored var saveToPhotos = true
+    @ObservationIgnored private let audioOutput = AVCaptureAudioDataOutput()
+    @ObservationIgnored private let audioQueue = DispatchQueue(label: "camera.audio")
+    /// Mic buffers for speech recognition, called on a background queue. Set before `start`.
+    @ObservationIgnored var onAudioSample: ((CMSampleBuffer) -> Void)?
 
     // MARK: Permissions + configuration
 
@@ -82,6 +86,11 @@ final class CameraController: NSObject {
         if !session.outputs.contains(movieOutput), session.canAddOutput(movieOutput) {
             session.addOutput(movieOutput)
         }
+        // Since iOS 16 an audio data output runs alongside the movie file output (AVCaptureSession.h).
+        if !session.outputs.contains(audioOutput), session.canAddOutput(audioOutput) {
+            audioOutput.setSampleBufferDelegate(self, queue: audioQueue)
+            session.addOutput(audioOutput)
+        }
 
         if prefer4K, session.canSetSessionPreset(.hd4K3840x2160) {
             session.sessionPreset = .hd4K3840x2160
@@ -133,6 +142,12 @@ final class CameraController: NSObject {
         queue.async { [self] in
             if movieOutput.isRecording { movieOutput.stopRecording() }
         }
+    }
+}
+
+extension CameraController: AVCaptureAudioDataOutputSampleBufferDelegate {
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        onAudioSample?(sampleBuffer)
     }
 }
 

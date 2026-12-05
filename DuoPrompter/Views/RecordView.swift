@@ -9,6 +9,7 @@ struct RecordView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var engine = PrompterEngine()
     @State private var camera = CameraController()
+    @State private var follower = VoiceFollower()
     @State private var outerAvailable = false
     @State private var showSettings = false
     @State private var shareURL: URL?
@@ -23,6 +24,7 @@ struct RecordView: View {
     @AppStorage(PrefKey.countdown) private var countdownSeconds = 3
     @AppStorage(PrefKey.use4K) private var use4K = true
     @AppStorage(PrefKey.saveToPhotos) private var saveToPhotos = true
+    @AppStorage(PrefKey.followVoice) private var followVoice = true
 
     private var mode: CameraMode { CameraMode(rawValue: cameraModeRaw) ?? .front }
     private var position: AVCaptureDevice.Position { mode == .front ? .front : .back }
@@ -65,14 +67,18 @@ struct RecordView: View {
             camera.saveToPhotos = saveToPhotos
             focused = true
             UIApplication.shared.isIdleTimerDisabled = true
+            camera.onAudioSample = follower.audio.append
             await camera.start(position: position, prefer4K: use4K)
+            await setFollowing(followVoice)
         }
         .onDisappear {
+            follower.stop()
             engine.stop()
             camera.stopSession()
             UIApplication.shared.isIdleTimerDisabled = false
         }
         .onChange(of: wpm) { engine.wpm = wpm }
+        .onChange(of: followVoice) { Task { await setFollowing(followVoice) } }
         .onChange(of: saveToPhotos) { camera.saveToPhotos = saveToPhotos }
         .onChange(of: cameraModeRaw) { camera.switchCamera(to: position, prefer4K: use4K) }
         .onChange(of: use4K) { camera.switchCamera(to: position, prefer4K: use4K) }
@@ -161,8 +167,13 @@ struct RecordView: View {
 
     private var statusPill: some View {
         VStack(spacing: 4) {
-            Text("\(Int(engine.wpm)) wpm · \(Int(engine.progress * 100))%")
+            Text("\(engine.spokenWord != nil ? "Following your voice" : "\(Int(engine.wpm)) wpm") · \(Int(engine.progress * 100))%")
                 .font(.caption.monospacedDigit().bold())
+            if followVoice, follower.state == .denied || follower.state == .unavailable {
+                Text(follower.state == .denied ? "Speech recognition not allowed — scrolling at fixed speed"
+                                               : "Speech recognition unavailable — scrolling at fixed speed")
+                    .font(.caption2).foregroundStyle(.yellow)
+            }
             if mode == .rearWithOuterDisplay {
                 Label(outerAvailable ? "Outer screen live" : "Outer screen off — open flat & start camera",
                       systemImage: outerAvailable ? "checkmark.circle.fill" : "exclamationmark.circle")
@@ -179,6 +190,15 @@ struct RecordView: View {
     }
 
     // MARK: Actions
+
+    /// Voice mode starts from the word currently on the reading line; falls back to fixed speed if speech isn't allowed.
+    private func setFollowing(_ on: Bool) async {
+        follower.stop()
+        guard on else { engine.spokenWord = nil; return }
+        engine.spokenWord = Int(engine.progress * Double(engine.totalWords))
+        await follower.start(script: script.body, engine: engine)
+        if follower.state != .listening { engine.spokenWord = nil }
+    }
 
     private func primaryAction() {
         if camera.isRecording { engine.toggle() } else if engine.countdown == nil { recordTapped() }

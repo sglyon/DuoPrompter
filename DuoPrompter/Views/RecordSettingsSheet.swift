@@ -13,6 +13,7 @@ struct RecordSettingsSheet: View {
     @AppStorage(PrefKey.countdown) private var countdownSeconds = 3
     @AppStorage(PrefKey.use4K) private var use4K = true
     @AppStorage(PrefKey.saveToPhotos) private var saveToPhotos = true
+    @AppStorage(PrefKey.followVoice) private var followVoice = true
 
     var body: some View {
         NavigationStack {
@@ -28,14 +29,18 @@ struct RecordSettingsSheet: View {
                 }
                 .disabled(disableCameraChanges)
 
-                Section("Scrolling") {
+                Section {
+                    Toggle("Follow my voice", isOn: $followVoice)
                     LabeledContent("Speed: \(Int(wpm)) words/min") {
                         Slider(value: $wpm, in: 60...300, step: 5)
                     }
+                    .disabled(followVoice)
                     Stepper("Countdown: \(countdownSeconds)s", value: $countdownSeconds, in: 0...10)
                     LabeledContent("Reading line") {
                         Slider(value: $readingLine, in: 0.1...0.6)
                     }
+                } header: { Text("Scrolling") } footer: {
+                    Text("Follow my voice scrolls as you read and holds still when you go off script. Off, the script scrolls at a fixed speed.")
                 }
 
                 Section("Text") {

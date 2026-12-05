@@ -27,9 +27,23 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Prompter
         INFOPLIST_KEY_NSCameraUsageDescription: "Prompter records video of you while you read your script."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Prompter records audio with your video."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Prompter listens to what you say so the script scrolls with you."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Prompter saves finished takes to your Photos library."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UIStatusBarHidden: YES
         CODE_SIGN_STYLE: Automatic
+    scheme:
+      testTargets: [DuoPrompterTests]
+  DuoPrompterTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: DuoPrompterTests
+    dependencies:
+      - target: DuoPrompter
+    settings:
+      base:
+        DEVELOPMENT_TEAM: PBHS7U4BMU
+        GENERATE_INFOPLIST_FILE: YES
