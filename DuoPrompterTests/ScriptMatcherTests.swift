@@ -54,3 +54,12 @@ Third, write down one thing you want to finish before lunch.
     // "a glass of" appears ~20 words ahead; two loose words shouldn't pull the cursor there.
     #expect(follow(script, saying: "hi welcome to the channel so a glass", from: 0).cursor == 5)
 }
+
+@Test func accidentallySkippedWordsPickUpWhereYouRejoin() {
+    // Skips "looking at": back in sync after "three ways", then keeps going.
+    #expect(follow(script, saying: "today we're three ways to improve", from: 5).cursor == 14)
+    // Skips "in another" mid-sentence.
+    #expect(follow(script, saying: "first put your phone room before bed", from: 17).cursor == 26)
+    // Skips 7 words: rejoining that far ahead takes 3 script words in a row.
+    #expect(follow(script, saying: "we're looking your morning routine first", from: 6).cursor == 18)
+}
