@@ -3,13 +3,12 @@ import SwiftUI
 // ─────────────────────────────────────────────────────────────────────────────
 // iPhone Duo outer-display integration.
 //
-// This is the ONLY file that uses iPhone Duo–specific API, and it is the only
-// part of the app I could not verify against the real SDK. The names below
-// (`sceneAccessory`, `CameraCaptureAccessory`, `onAvailabilityChange`) come
-// from secondhand write-ups of the iOS 27.1 SDK, not from Apple's headers.
-// If Xcode rejects them, use autocomplete on `.sceneAccessory` to find the
-// real signature and fix it here. Or remove `DUO_ACCESSORY` from
-// SWIFT_ACTIVE_COMPILATION_CONDITIONS; front-camera mode still works.
+// This is the ONLY file that uses iPhone Duo–specific API. Checked against the
+// iOS 27.2 SDK (SwiftUI.swiftinterface): `View.sceneAccessory(content:)`,
+// `CameraCaptureAccessory(isEnabled: Binding<Bool>, content:)` (iOS 27.1) and
+// `SceneAccessoryContent.onAvailabilityChange(perform:)`. The UIKit equivalent
+// is `UISceneAccessory.cameraCapture(sceneConfiguration:)` registered with
+// `UIViewController.registerSceneAccessory(_:)`.
 //
 // What the system reportedly requires before it shows the accessory:
 //   • the phone is open and the app is full screen on the inner display
@@ -57,7 +56,7 @@ extension View {
         #if DUO_ACCESSORY
         if #available(iOS 27.1, *) {
             self.sceneAccessory {
-                CameraCaptureAccessory(isEnabled: enabled) {
+                CameraCaptureAccessory(isEnabled: .constant(enabled)) { // SDK takes Binding<Bool>; re-rendered when `enabled` changes
                     content()
                 }
                 .onAvailabilityChange { available in

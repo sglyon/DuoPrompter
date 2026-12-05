@@ -1,6 +1,6 @@
 name: DuoPrompter
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: com.lyoncubs
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
@@ -21,7 +21,8 @@ targets:
       - path: DuoPrompter
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.duoprompter
+        PRODUCT_BUNDLE_IDENTIFIER: com.lyoncubs.duoprompter
+        DEVELOPMENT_TEAM: PBHS7U4BMU
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Prompter
         INFOPLIST_KEY_NSCameraUsageDescription: "Prompter records video of you while you read your script."
